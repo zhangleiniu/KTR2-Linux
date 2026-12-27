@@ -886,7 +886,7 @@ read_device_wifi_nvram() {
 }
 wifi_nvram_calibrate() {
     nvram_source=/usr/lib/ktr2/nvdata-wifi.bin
-    nvram_helper=/usr/sbin/ktr2-wifi-nvram-powe
+    nvram_helper=/usr/sbin/ktr2-wifi-nvram-power
     command -v python3 >/dev/null 2>&1 || return 2
     [ -x "$nvram_helper" ] || return 2
     if ! read_device_wifi_nvram; then
