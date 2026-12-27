@@ -71,6 +71,9 @@ def main() -> None:
         '/usr/bin/steamos-session-select',
         '/usr/bin/steamos-polkit-helpers/steamos-priv-write',
         '/usr/bin/steamos-polkit-helpers/steamos-set-timezone',
+        '/usr/bin/steamos-polkit-helpers/steamos-update',
+        '/usr/bin/steamos-polkit-helpers/jupiter-biosupdate',
+        '/usr/bin/steamos-select-branch',
         '/usr/sbin/ktr2-bt-bridge',
         '/usr/libexec/bluetooth/bluetoothd',
         '/usr/sbin/ktr2-volumed',
@@ -86,6 +89,7 @@ def main() -> None:
         '/usr/sbin/ktr2-console',
         '/usr/sbin/ktr2-login',
         '/usr/sbin/ktr2-suspend',
+        '/usr/sbin/ktr2-timezone',
         '/usr/sbin/ktr2-bootstrap-check',
         '/etc/init.d/ktr2-rcS',
         '/usr/bin/gamescope',
@@ -104,20 +108,20 @@ def main() -> None:
     require(b'exec /bin/busybox init' in debugfs_cat(img, '/usr/sbin/init'), '/usr/sbin/init is not BusyBox wrapper')
     print(f'[OK] All {len(must_exec)} critical binaries/scripts verified regular 0755 (BusyBox init intact)')
 
-    # 3. Verify RO-safe symlinks, pipewire-pulse symlink & Beijing timezone
+    # 3. Verify RO-safe symlinks, pipewire-pulse symlink & timezone links
     for link_path, target in (('/etc/resolv.conf', '/run/ktr2/resolv.conf'),
                               ('/etc/asound.conf', '/run/ktr2/asound.conf'),
                               ('/etc/NetworkManager/system-connections', '/run/ktr2/nm-connections'),
                               ('/var/lib/NetworkManager', '/run/ktr2/NetworkManager'),
                               ('/var/lib/upower', '/run/ktr2/upower'),
                               ('/var/lib/bluetooth', '/run/ktr2/bluetooth'),
-                              ('/etc/localtime', '/usr/share/zoneinfo/Asia/Shanghai'),
+                              ('/etc/localtime', '/run/ktr2/localtime'),
+                              ('/etc/timezone', '/run/ktr2/timezone'),
                               ('/usr/bin/pipewire-pulse', 'pipewire')):
         st = debugfs_stat(img, link_path)
         require('Type: symlink' in st and f'Fast link dest: "{target}"' in st,
                 f'Symlink mismatch for {link_path}:\n{st}')
-    require(debugfs_cat(img, '/etc/timezone') == b'Asia/Shanghai\n', '/etc/timezone not Asia/Shanghai')
-    print('[OK] RO-safe symlinks (resolv/asound/NM/UPower) and Asia/Shanghai timezone verified')
+    print('[OK] RO-safe symlinks (resolv/asound/NM/UPower/timezone) verified')
 
     # 4. Verify configs and all Dec 5-6 optimizations
     hosts = debugfs_cat(img, '/etc/hosts').decode('utf-8')

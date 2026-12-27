@@ -78,6 +78,7 @@ for bin in \
     ktr2-steam-storage \
     ktr2-steamos-manager \
     ktr2-suspend \
+    ktr2-timezone \
     ktr2-volumed \
     ktr2-wifi \
     ktr2-wifi-dhcp-hook \
@@ -87,9 +88,12 @@ done
 
 install -o 0 -g 0 -m 0755 "$REPO/rootfs/usr/bin/mangoapp" "$MNT/usr/bin/mangoapp"
 install -o 0 -g 0 -m 0755 "$REPO/rootfs/usr/bin/steamos-session-select" "$MNT/usr/bin/steamos-session-select"
+install -o 0 -g 0 -m 0755 "$REPO/rootfs/usr/bin/steamos-select-branch" "$MNT/usr/bin/steamos-select-branch"
 mkdir -p "$MNT/usr/bin/steamos-polkit-helpers"
 install -o 0 -g 0 -m 0755 "$REPO/rootfs/usr/bin/steamos-polkit-helpers/steamos-priv-write" "$MNT/usr/bin/steamos-polkit-helpers/steamos-priv-write"
 install -o 0 -g 0 -m 0755 "$REPO/rootfs/usr/bin/steamos-polkit-helpers/steamos-set-timezone" "$MNT/usr/bin/steamos-polkit-helpers/steamos-set-timezone"
+install -o 0 -g 0 -m 0755 "$REPO/rootfs/usr/bin/steamos-polkit-helpers/steamos-update" "$MNT/usr/bin/steamos-polkit-helpers/steamos-update"
+install -o 0 -g 0 -m 0755 "$REPO/rootfs/usr/bin/steamos-polkit-helpers/jupiter-biosupdate" "$MNT/usr/bin/steamos-polkit-helpers/jupiter-biosupdate"
 
 install -o 0 -g 0 -m 0755 "$OUT/gamescope-kbase-v6" "$MNT/usr/bin/gamescope"
 install -o 0 -g 0 -m 0644 "$REPO/rootfs/usr/lib/aarch64-linux-gnu/libktr2_sysvipc.so" "$MNT/usr/lib/aarch64-linux-gnu/libktr2_sysvipc.so"
@@ -111,6 +115,10 @@ install -o 0 -g 0 -m 0644 "$REPO/rootfs/etc/wireplumber/bluetooth.lua.d/51-ktr2-
 install -o 0 -g 0 -m 0644 "$REPO/rootfs/etc/NetworkManager/conf.d/99-ktr2.conf" "$MNT/etc/NetworkManager/conf.d/99-ktr2.conf"
 install -o 0 -g 0 -m 0755 "$REPO/rootfs/etc/NetworkManager/dispatcher.d/99-ktr2-wifi-tune" "$MNT/etc/NetworkManager/dispatcher.d/99-ktr2-wifi-tune"
 rm -f "$MNT/etc/NetworkManager/conf.d/default-wifi-powersave-on.conf"
+
+# Time zone lives in tmpfs; see ktr2-timezone.
+ln -sfn /run/ktr2/localtime "$MNT/etc/localtime"
+ln -sfn /run/ktr2/timezone "$MNT/etc/timezone"
 
 mkdir -p "$MNT/lib/firmware"
 install -o 0 -g 0 -m 0644 "$REPO/rootfs/lib/firmware/ocs72xxx_cf.bin" "$MNT/lib/firmware/ocs72xxx_cf.bin"
