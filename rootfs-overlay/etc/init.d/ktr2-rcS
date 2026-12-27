@@ -57,12 +57,14 @@ load_optional_module() {
     child=$!
     ticks=0
     while $BB kill -0 "$child" 2>/dev/null; do
-        [ "$ticks" -ge 8 ] && {
+        # Poll every 50 ms: most modules load in a few ms, and a 1 s poll cost
+        # one second per module (about 44 s per boot). 160 ticks = 8 s.
+        [ "$ticks" -ge 160 ] && {
             $BB printf 'timeout module=%s timeout_s=8\n' "$module" >> "$log"
             $BB kill -KILL "$child" 2>/dev/null || true
             return 124
         }
-        $BB sleep 1
+        $BB sleep 0.05
         ticks=$((ticks + 1))
     done
     if wait "$child" 2>/dev/null; then
@@ -81,7 +83,11 @@ if [ -d /lib/modules ] && [ -r /etc/ktr2-modules ] && command -v modprobe >/dev/
             case "$module" in
                 ''|\#*|*[!A-Za-z0-9_-]*) continue ;;
             esac
-            load_optional_module "$module" || true
+            case "$module" in
+                # Loaded after the display is up, see below.
+                xhci-mtk-hcd-v2) xhci_pending=1 ;;
+                *) load_optional_module "$module" || true ;;
+            esac
         done < /etc/ktr2-modules
     else
         $BB printf 'skipped staged modules: no tree for kernel %s\n' "$running_release" > "$status_dir/modules.log"
@@ -428,7 +434,8 @@ refresh_drm_card() {
 }
 wait_for_drm_connector() {
     ticks=0
-    while [ "$ticks" -lt 20 ]; do
+    # The card has been seen to appear only on tick 13; leave ample margin.
+    while [ "$ticks" -lt 60 ]; do
         $BB mdev -s >/dev/null 2>&1 || true
         refresh_drm_card || true
         find_drm_connector && [ -n "$drm_card" ] && return 0
@@ -512,7 +519,15 @@ start_direct_scanout() {
     fi
     return 1
 }
-if wait_for_drm_connector; then
+# Display log spam soon overwrites the kernel ring buffer; keep the early part.
+$BB dmesg > "$status_dir/dmesg-early.log" 2>/dev/null || true
+drm_wait_ok=0
+wait_for_drm_connector && drm_wait_ok=1
+$BB dmesg > "$status_dir/dmesg-display.log" 2>/dev/null || true
+# xhci probes for over 8 s, and each driver registration restarts the kernel's
+# 10 s deferred-probe timeout that the display driver is waiting for.
+[ "${xhci_pending:-0}" -eq 1 ] && load_optional_module xhci-mtk-hcd-v2 &
+if [ "$drm_wait_ok" -eq 1 ]; then
     gpu_state="$gpu_state drm=present"
     $BB printf 'display connector ready card=%s connector=%s\n' "$drm_card" "$connector_name" >> "$status_dir/display.log"
 else
