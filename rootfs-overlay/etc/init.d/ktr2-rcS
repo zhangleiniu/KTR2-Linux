@@ -160,6 +160,12 @@ if [ -d /etc/netplan ] && $BB mkdir -p "$netplan_store" && $BB chmod 0700 "$netp
     $BB mount -o bind "$netplan_store" /etc/netplan >> "$status_dir/wifi.log" 2>&1 || true
 fi
 
+# Restore the time zone chosen in Steam and follow later changes.
+if [ -x /usr/sbin/ktr2-timezone ]; then
+    /usr/sbin/ktr2-timezone --boot > "$status_dir/timezone.log" 2>&1 || true
+    /usr/sbin/ktr2-timezone --watch >> "$status_dir/timezone.log" 2>&1 </dev/null &
+fi
+
 # Tune responsive CPU big-core floor (1.2 GHz on A78) and GPU DVFS ramp window
 # so touch/scroll bursts wake clocks immediately without 500 ms cold-start lag.
 if [ -w /sys/devices/system/cpu/cpufreq/policy4/scaling_min_freq ]; then
@@ -1016,7 +1022,7 @@ fi
 done
 if [ -n "$wifi_iface" ]; then
     if command -v iw >/dev/null 2>&1; then
-        iw reg set CN >> "$status_dir/wifi.log" 2>&1 || true
+        iw reg set "$(/usr/sbin/ktr2-timezone --country)" >> "$status_dir/wifi.log" 2>&1 || true
     fi
     ip link set "$wifi_iface" up >> "$status_dir/wifi.log" 2>&1 || true
     if command -v iw >/dev/null 2>&1; then

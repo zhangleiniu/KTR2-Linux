@@ -58,7 +58,7 @@ up() {
         $BB printf 'interface=absent power=failed\n' > "$STATUS"
         return 1
     }
-    command -v iw >/dev/null 2>&1 && iw reg set CN >> "$LOG" 2>&1 || true
+    command -v iw >/dev/null 2>&1 && iw reg set "$(/usr/sbin/ktr2-timezone --country)" >> "$LOG" 2>&1 || true
     ip link set "$iface" up >> "$LOG" 2>&1 || return 1
     command -v iw >/dev/null 2>&1 && iw dev "$iface" set power_save off >> "$LOG" 2>&1 || true
     $BB printf 'interface=%s operstate=%s power=on\n' "$iface" \
@@ -130,7 +130,7 @@ case "${1:-}" in
         fi
         {
             $BB printf 'ctrl_interface=/run/wpa_supplicant\n'
-            $BB printf 'country=CN\n'
+            $BB printf 'country=%s\n' "$(/usr/sbin/ktr2-timezone --country)"
             $BB printf 'update_config=0\n'
             $BB printf 'pmf=1\n'
             wpa_passphrase "$ssid" "$psk" | $BB grep -v '#psk='

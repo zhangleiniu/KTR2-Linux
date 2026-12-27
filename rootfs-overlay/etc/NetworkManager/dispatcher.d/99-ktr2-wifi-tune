@@ -1,7 +1,7 @@
 #!/bin/busybox sh
 # Force MTK wlan_drv_gen4m_6878 out of its association-default ePwrMode=2
 # (Param_PowerModeMax) into true ePwrMode=0 (Param_PowerModeCAM) and set
-# firmware country code to CN on every NetworkManager interface-up event.
+# firmware country code (see ktr2-timezone --country) on every NetworkManager interface-up event.
 iface="$1"
 action="$2"
 case "$iface" in
@@ -20,10 +20,12 @@ case "$action" in
             iw dev "$iface" set power_save off >/dev/null 2>&1 || true
         fi
         # wlan_drv_gen4m_6878 sets REGULATORY_COUNTRY_IE_IGNORE; send Google
-        # vendor command WIFI_SUBCMD_SET_COUNTRY_CODE=CN after link-up so
-        # background scans drop from 56 channels (incl. 6 GHz) to 26 CN channels.
+        # vendor command WIFI_SUBCMD_SET_COUNTRY_CODE after link-up so
+        # background scans only cover the channels allowed in that country.
+        country="$(/usr/sbin/ktr2-timezone --country 2>/dev/null)"
+        case "$country" in [A-Z][A-Z]) ;; *) exit 0 ;; esac
         if command -v python3 >/dev/null 2>&1; then
-            python3 - "$iface" >/dev/null 2>&1 <<'PY' || true
+            python3 - "$iface" "$country" >/dev/null 2>&1 <<'PY' || true
 import socket, struct, sys
 
 def nl_attr(atype, data):
@@ -50,7 +52,7 @@ try:
             break
         off += (alen + 3) & ~3
     if fid is not None:
-        vdata = nl_attr(8, b'CN\x00')
+        vdata = nl_attr(8, sys.argv[2].encode() + b'\x00')
         attrs = (
             nl_attr(3, struct.pack('I', ifidx))
             + nl_attr(195, struct.pack('I', 0x001A11))
