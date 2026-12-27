@@ -207,6 +207,9 @@ if command -v dbus-daemon >/dev/null 2>&1; then
     if [ -x /usr/libexec/upowerd ]; then
         /usr/libexec/upowerd > "$status_dir/upowerd.log" 2>&1 &
     fi
+    # Steam only sends PowerOff/Reboot to logind when this directory exists;
+    # otherwise it calls ConsoleKit, which this port does not provide.
+    $BB mkdir -p /run/systemd/seats && $BB chmod 0755 /run/systemd /run/systemd/seats
     if [ -x /usr/sbin/ktr2-steamos-manager ]; then
         /usr/sbin/ktr2-steamos-manager --system > "$status_dir/steamos-system.log" 2>&1 &
     fi
