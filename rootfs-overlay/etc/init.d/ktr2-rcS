@@ -142,6 +142,33 @@ if [ -x /usr/sbin/ktr2-steam-storage ]; then
     /usr/sbin/ktr2-steam-storage >> "$status_dir/steam-storage.log" 2>&1 || true
 fi
 
+# Powering off with USB attached makes the bootloader start again in MediaTek
+# power-off charging mode (8 or 9), where conninfra never powers up and Wi-Fi is
+# dead. A normal reboot clears it. The marker on the Steam tail limits this to
+# one attempt; without writable storage nothing is done.
+leave_charging_boot_mode() {
+    marker=/run/media/steam/.ktr2/charging-mode-reboot
+    boot_mode="$($BB od -An -tu1 -j8 -N1 /proc/device-tree/chosen/atag,boot 2>/dev/null | $BB tr -d ' ')"
+    case "$boot_mode" in
+        8|9) ;;
+        *) $BB rm -f "$marker" 2>/dev/null; status boot-mode "mode=${boot_mode:-unknown}"; return 0 ;;
+    esac
+    $BB grep -q '^state=mounted ' "$status_dir/steam-storage.status" 2>/dev/null || return 0
+    if [ -e "$marker" ]; then
+        status boot-mode "mode=$boot_mode reboot=already-tried"
+        return 0
+    fi
+    $BB date > "$marker" || return 0
+    $BB sync
+    [ -e "$marker" ] || return 0
+    $BB echo "ktr2-rootfs: charging boot mode $boot_mode; rebooting once into normal mode" > /dev/kmsg
+    $BB umount /run/media/steam 2>/dev/null || $BB mount -o remount,ro /run/media/steam 2>/dev/null || true
+    $BB sync
+    $BB reboot -f
+    $BB sleep 10
+}
+leave_charging_boot_mode
+
 # Wire persistent NetworkManager connections and BlueZ pairings under the writable
 # Steam tail (falling back to volatile tmpfs if the tail is not mounted) so Wi-Fi
 # credentials and Bluetooth pairings survive reboots even while / stays read-only.
