@@ -149,6 +149,17 @@ else
     $BB chmod 0700 /run/ktr2/nm-connections /run/ktr2/bluetooth || true
 fi
 
+# Ubuntu's NetworkManager saves every new connection through libnetplan, which
+# aborts the whole daemon when /etc/netplan is on the read-only root.
+if [ -d /run/media/steam/.ktr2/NetworkManager ]; then
+    netplan_store=/run/media/steam/.ktr2/netplan
+else
+    netplan_store=/run/ktr2/netplan
+fi
+if [ -d /etc/netplan ] && $BB mkdir -p "$netplan_store" && $BB chmod 0700 "$netplan_store"; then
+    $BB mount -o bind "$netplan_store" /etc/netplan >> "$status_dir/wifi.log" 2>&1 || true
+fi
+
 # Tune responsive CPU big-core floor (1.2 GHz on A78) and GPU DVFS ramp window
 # so touch/scroll bursts wake clocks immediately without 500 ms cold-start lag.
 if [ -w /sys/devices/system/cpu/cpufreq/policy4/scaling_min_freq ]; then
