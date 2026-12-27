@@ -6,8 +6,11 @@ Steam's gamepad interface.
 This is a modified version of
 [KTR2-Q10-Steam-Linux](https://github.com/fwz233-RE/KTR2-Q10-Steam-Linux) by
 fwz233-RE, who did the port itself. This fork, started in December 2026, adds
-fixes found while running release v2026.12.06 on one device. It does not publish
-images.
+fixes found while running release v2026.12.06 on one device.
+
+There are no ready-made images with these fixes. To use them, add the changed
+files to the upstream image before flashing, as described in
+[Building](docs/BUILD.md#adding-the-fixes-to-the-release-image).
 
 ## How it works
 
@@ -36,16 +39,16 @@ The packaging scripts were updated to include the new files but have not been ru
 ## Supported hardware
 
 Check the partition table, not the advertised capacity. The release images match
-units with 73 partitions on the main UFS unit (stock firmware `W260413`).
-Upstream describes this as the 6+128 model and warns against the 77-partition 8+256
-model. The unit used for this fork has 8 GB of RAM, 256 GB of storage and the
+devices with 73 partitions on UFS logical unit 2 (stock firmware `W260413`).
+Upstream describes this as the 6+128 model and warns against the 77-partition
+8+256 model. The device used for this fork has 8 GB of RAM, 256 GB of storage and the
 73-partition layout, and works. See [Device profile](docs/DEVICE-PROFILE.md).
 
 ## Status
 
 | | |
 |---|---|
-| Works on the test unit | Display, controls, touch, Wi-Fi, Steam login, shutdown, reboot |
+| Works on the test device | Display, controls, touch, Wi-Fi, Steam login, shutdown, reboot |
 | Reported by upstream, not checked here | Speakers, headphones, Bluetooth audio, suspend, PC games through FEX and Proton |
 
 Known problems:

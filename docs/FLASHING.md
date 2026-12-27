@@ -1,7 +1,11 @@
 # Flashing
 
-This installs upstream release v2026.12.06, which does not contain the fixes in
-this fork. Flashing erases all Android user data.
+These steps install upstream release v2026.12.06 and erase all Android user data.
+
+The release image does not contain the fixes in this fork. On the test device it
+found no Wi-Fi networks, so first setup could not be completed. To avoid this,
+[add the fixes to `userdata`](BUILD.md#adding-the-fixes-to-the-release-image)
+after step 2 and use the modified image in step 3.
 
 ## Before you start
 
