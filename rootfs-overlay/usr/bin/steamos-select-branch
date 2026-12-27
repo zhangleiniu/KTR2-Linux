@@ -1,0 +1,7 @@
+#!/bin/busybox sh
+# This port has a single OS branch; Steam queries it with -c (current) / -l (list).
+case "${1:-}" in
+    -c|-l) echo stable; exit 0 ;;
+esac
+echo "OS branch switching is not supported on this device" >&2
+exit 1

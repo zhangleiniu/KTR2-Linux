@@ -1,0 +1,7 @@
+#!/bin/busybox sh
+# This port has no SteamOS A/B OS updater. Steam treats 7 as "no OS update";
+# a missing helper (127) is shown as a failed download and blocks first setup.
+case " $* " in
+    *" --supports-duplicate-detection "*) exit 1 ;;
+esac
+exit 7
